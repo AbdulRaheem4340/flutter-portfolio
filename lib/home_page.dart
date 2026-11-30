@@ -1,559 +1,315 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_portfolio/clippers.dart';
-import 'package:flutter_portfolio/grain_painter.dart';
-import 'package:flutter_portfolio/project_section.dart';
-import 'package:flutter_portfolio/scanline_painter.dart';
-import 'package:flutter_portfolio/typewitter_text.dart';
-import 'package:get/get.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_portfolio/launcher_helper.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-import 'theme.dart';
-import 'sections.dart';
-
-// --- GETX CONTROLLER ---
-class PortfolioController extends GetxController {
-  var isScrolled = false.obs;
-  late ScrollController scrollController;
-
-  // Key to control the mobile drawer programmatically
-  final GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>();
-
-  // Keys for scroll-to-section
-  final aboutKey = GlobalKey();
-  final projectsKey = GlobalKey();
-  final contactKey = GlobalKey();
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
 
   @override
-  void onInit() {
-    super.onInit();
-    scrollController = ScrollController();
-    scrollController.addListener(() {
-      if (scrollController.offset > 50 && !isScrolled.value) {
-        isScrolled.value = true;
-      } else if (scrollController.offset <= 50 && isScrolled.value) {
-        isScrolled.value = false;
-      }
-    });
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final _scrollController = ScrollController();
+  final _sections = <String, GlobalKey>{
+    'About': GlobalKey(),
+    'Skills': GlobalKey(),
+    'Experience': GlobalKey(),
+    'Projects': GlobalKey(),
+    'Education': GlobalKey(),
+    'Contact': GlobalKey(),
+  };
+  bool _darkMode = true;
+
+  Color get _background => _darkMode ? const Color(0xFF0B1020) : const Color(0xFFF7F8FC);
+  Color get _surface => _darkMode ? const Color(0xFF121A2B) : Colors.white;
+  Color get _surfaceAlt => _darkMode ? const Color(0xFF182338) : const Color(0xFFEEF2FA);
+  Color get _text => _darkMode ? const Color(0xFFF2F5FC) : const Color(0xFF172033);
+  Color get _muted => _darkMode ? const Color(0xFFA5B0C4) : const Color(0xFF647087);
+  Color get _accent => const Color(0xFF6C8CFF);
+  Color get _border => _darkMode ? const Color(0xFF26334A) : const Color(0xFFE1E6F0);
+
+  final _projects = const [
+    _Project('AI Interview Coach', 'Practice interviews with an AI-powered coach. The app supports voice-based interaction and structured feedback.', ['Flutter', 'Riverpod', 'Gemini', 'Hive'], 'assets/project2.jpeg', 'https://github.com/AbdulRaheem4340/AI-Interview-Coach'),
+    _Project('AI Finance Coach', 'A personal finance experience for tracking expenses, managing budgets and exploring AI-assisted financial guidance.', ['Flutter', 'Riverpod', 'Hive', 'OpenRouter'], 'assets/project4.png', 'https://github.com/AbdulRaheem4340/finance-coach-flutter'),
+    _Project('OneThing', 'A focus application built around individual sessions and shared focus rooms, with a custom interface and real-time synchronization.', ['Flutter', 'GetX', 'Firebase', 'CustomPainter'], 'assets/project3.jpeg', 'https://github.com/AbdulRaheem4340/OneThing'),
+    _Project('Hostel Finder', 'A hostel discovery platform connecting students with hostel listings and owners through map-based browsing.', ['Flutter', 'GetX', 'Firebase', 'OpenStreetMap'], 'assets/project1.jpeg', 'https://github.com/AbdulRaheem4340/hoster-finder'),
+    _Project('Quiz Master', 'A quiz application with user authentication, quiz categories and leaderboard functionality.', ['Flutter', 'GetX', 'Firebase Auth', 'Firestore'], 'assets/project5.png', 'https://github.com/AbdulRaheem4340/quiz-master'),
+    _Project('Chat App', 'A messaging interface integrated with an AI tool API to deliver conversational responses.', ['Flutter', 'Dart', 'AI API'], 'assets/project6.jpeg', 'https://github.com/AbdulRaheem4340/chat_app'),
+  ];
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
-  void scrollTo(GlobalKey key) {
-    final ctx = key.currentContext;
-    if (ctx != null) {
-      Scrollable.ensureVisible(
-        ctx,
-        duration: const Duration(milliseconds: 600),
-        curve: Curves.easeInOutCubic,
-      );
+  void _goTo(String section) {
+    final context = _sections[section]?.currentContext;
+    if (context != null) {
+      Scrollable.ensureVisible(context, duration: const Duration(milliseconds: 650), curve: Curves.easeInOutCubic);
+    }
+  }
+
+  Future<void> _open(String url) async {
+    final uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
   }
 
   @override
-  void onClose() {
-    scrollController.dispose();
-    super.onClose();
-  }
-}
-
-// --- MAIN PAGE ---
-class HomePage extends StatelessWidget {
-  const HomePage({super.key});
-
-  @override
   Widget build(BuildContext context) {
-    final controller = Get.put(PortfolioController());
-
+    final width = MediaQuery.sizeOf(context).width;
+    final compact = width < 760;
     return Scaffold(
-      key: controller.scaffoldKey, // Assign key to Scaffold for drawer control
-      endDrawer: _buildMobileDrawer(
-        context,
-        controller,
-      ), // Responsive Retro Drawer
-      body: Stack(
-        children: [
-          SingleChildScrollView(
-            controller: controller.scrollController,
-            child: Column(
-              children: [
-                const HeroSection(),
-
-                // ABOUT
-                KeyedSubtree(
-                  key: controller.aboutKey,
-                  child: const AboutSection(),
+      backgroundColor: _background,
+      body: SelectionArea(
+        child: CustomScrollView(
+          controller: _scrollController,
+          slivers: [
+            SliverAppBar(
+              pinned: true,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              backgroundColor: _background.withValues(alpha: 0.96),
+              toolbarHeight: 76,
+              titleSpacing: 24,
+              title: GestureDetector(
+                onTap: () => _scrollController.animateTo(0, duration: const Duration(milliseconds: 500), curve: Curves.easeOut),
+                child: RichText(text: TextSpan(style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: _text, letterSpacing: -0.6), children: [const TextSpan(text: 'Abdul Raheem'), TextSpan(text: '.', style: TextStyle(color: _accent))])),
+              ),
+              actions: [
+                if (!compact)
+                  ..._sections.keys.map((name) => TextButton(onPressed: () => _goTo(name), child: Text(name, style: TextStyle(color: _muted, fontWeight: FontWeight.w600)))),
+                IconButton(
+                  tooltip: _darkMode ? 'Switch to light theme' : 'Switch to dark theme',
+                  onPressed: () => setState(() => _darkMode = !_darkMode),
+                  icon: Icon(_darkMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined, color: _text),
                 ),
-
-                // TECH STACK
-                const TechStackSection(),
-
-                // PROJECTS
-                KeyedSubtree(
-                  key: controller.projectsKey,
-                  child: const ProjectsSection(),
-                ),
-
-                // CONTACT
-                KeyedSubtree(
-                  key: controller.contactKey,
-                  child: const ContactSection(),
-                ),
-
-                // RETRO FOOTER
-                const RetroFooter(),
+                const SizedBox(width: 16),
               ],
+              bottom: PreferredSize(preferredSize: Size.fromHeight(1), child: Container(height: 1, color: _border)),
             ),
-          ),
-
-          // STICKY NAV
-          Obx(
-            () => Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: _buildNavBar(context, controller),
+            SliverToBoxAdapter(
+              child: Column(
+                children: [
+                  _hero(compact),
+                  _section('About', _about()),
+                  _section('Skills', _skills()),
+                  _section('Experience', _experience()),
+                  _section('Projects', _projectGrid(compact)),
+                  _section('Education', _education()),
+                  _section('Contact', _contact()),
+                  _footer(),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
+      drawer: compact ? Drawer(backgroundColor: _surface, child: SafeArea(child: ListView(padding: const EdgeInsets.all(20), children: [
+        Text('Explore', style: TextStyle(color: _text, fontSize: 22, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 20),
+        ..._sections.keys.map((name) => ListTile(title: Text(name, style: TextStyle(color: _text)), onTap: () { Navigator.pop(context); _goTo(name); })),
+      ]))) : null,
     );
   }
 
-  Widget _buildNavBar(BuildContext context, PortfolioController controller) {
-    final isScrolled = controller.isScrolled.value;
-    final isMobile = MediaQuery.of(context).size.width < 700;
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      height: 80,
+  Widget _hero(bool compact) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(compact ? 24 : 40, compact ? 76 : 112, compact ? 24 : 40, compact ? 84 : 120),
       decoration: BoxDecoration(
-        color: isScrolled
-            ? AppTheme.bgOffWhite.withValues(alpha: 0.96)
-            : Colors.transparent,
-        border: Border(
-          bottom: BorderSide(
-            color: isScrolled ? AppTheme.cardBorder : Colors.transparent,
-            width: 1,
-          ),
-        ),
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [_background, _surfaceAlt.withValues(alpha: 0.8), _background]),
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1200),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                // LOGO
-                GestureDetector(
-                  onTap: () {
-                    controller.scrollController.animateTo(
-                      0,
-                      duration: const Duration(milliseconds: 500),
-                      curve: Curves.easeOut,
-                    );
-                  },
-                  child: Row(
-                    children: [
-                      Text(
-                        'Abdul Raheem',
-                        style: AppTheme.heading(context)
-                            .copyWith(fontSize: 24, letterSpacing: -0.5),
-                      ),
-                      Text(
-                        '.dev',
-                        style: AppTheme.heading(context).copyWith(
-                          fontSize: 24,
-                          color: AppTheme.accentBlue,
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                if (!isMobile)
-                  Row(
-                    children: [
-                      _navLink(
-                        context,
-                        'About',
-                        () => controller.scrollTo(controller.aboutKey),
-                      ),
-                      const SizedBox(width: 28),
-                      _navLink(
-                        context,
-                        'Projects',
-                        () => controller.scrollTo(controller.projectsKey),
-                      ),
-                      const SizedBox(width: 28),
-                      _navLink(
-                        context,
-                        'Contact',
-                        () => controller.scrollTo(controller.contactKey),
-                      ),
-                      const SizedBox(width: 28),
-                    ],
-                  )
-                else
-                  // Mobile Drawer Trigger Button
-                  IconButton(
-                    onPressed: () {
-                      controller.scaffoldKey.currentState?.openEndDrawer();
-                    },
-                    icon: const Icon(
-                      Icons.menu,
-                      color: AppTheme.textDark,
-                      size: 28,
-                    ),
-                  ),
-              ],
-            ),
-          ),
+          constraints: const BoxConstraints(maxWidth: 1120),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8), decoration: BoxDecoration(color: _accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(30), border: Border.all(color: _accent.withValues(alpha: 0.28))), child: Text('FLUTTER DEVELOPER  •  PAKISTAN', style: TextStyle(color: _accent, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1))),
+            const SizedBox(height: 28),
+            Text('Building useful\ndigital experiences.', style: TextStyle(color: _text, fontSize: compact ? 44 : 72, height: 1.04, fontWeight: FontWeight.w800, letterSpacing: compact ? -2 : -3.5)),
+            const SizedBox(height: 24),
+            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 680), child: Text('I’m Abdul Raheem, a Flutter Developer focused on building responsive mobile and web applications with thoughtful UI, reliable data integration and practical functionality.', style: TextStyle(color: _muted, fontSize: compact ? 16 : 19, height: 1.75))),
+            const SizedBox(height: 34),
+            Wrap(spacing: 14, runSpacing: 12, children: [
+              FilledButton.icon(onPressed: () => _goTo('Projects'), icon: const Icon(Icons.arrow_outward, size: 18), label: const Text('Explore my work'), style: FilledButton.styleFrom(backgroundColor: _accent, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
+              OutlinedButton.icon(onPressed: () => _goTo('Contact'), icon: const Icon(Icons.mail_outline, size: 18), label: const Text('Get in touch'), style: OutlinedButton.styleFrom(foregroundColor: _text, side: BorderSide(color: _border), padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
+            ]),
+            const SizedBox(height: 48),
+            Wrap(spacing: 28, runSpacing: 14, children: const [
+              _HeroMetric(value: 'Flutter', label: 'Primary framework'),
+              _HeroMetric(value: 'Firebase', label: 'Backend integration'),
+              _HeroMetric(value: 'GetX + Riverpod', label: 'State management'),
+            ]),
+          ]).animate().fadeIn(duration: 650.ms).slideY(begin: 0.04, end: 0),
         ),
       ),
     );
   }
 
-  Widget _navLink(BuildContext context, String title, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      child: Text(
-        title,
-        style: AppTheme.mono(context)
-            .copyWith(color: AppTheme.textDark, fontWeight: FontWeight.w600),
-      ),
+  Widget _section(String name, Widget child) {
+    return Container(
+      key: _sections[name],
+      width: double.infinity,
+      color: name == 'Skills' || name == 'Projects' ? _surfaceAlt.withValues(alpha: _darkMode ? 0.48 : 0.7) : _background,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 76),
+      child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1120), child: child)),
     );
   }
 
-  // --- RETRO DRAWER FOR MOBILE DEVICES ---
-  Widget _buildMobileDrawer(
-    BuildContext context,
-    PortfolioController controller,
-  ) {
-    return Drawer(
-      backgroundColor: AppTheme.bgOffWhite,
-      surfaceTintColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(16),
-          bottomLeft: Radius.circular(16),
-        ),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Drawer Header / Brand
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        'Raheem',
-                        style: AppTheme.heading(context).copyWith(fontSize: 22),
-                      ),
-                      Text(
-                        '.dev',
-                        style: AppTheme.heading(context)
-                            .copyWith(fontSize: 22, color: AppTheme.accentBlue),
-                      ),
-                    ],
-                  ),
-                  IconButton(
-                    onPressed: () => Get.back(),
-                    icon: const Icon(Icons.close, color: AppTheme.textDark),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Container(height: 1, color: AppTheme.cardBorder),
-              const SizedBox(height: 48),
-
-              // Drawer Navigation Items (Staggered Animation)
-              _buildDrawerItem(
-                context,
-                index: 1,
-                label: 'About',
-                onTap: () {
-                  Get.back(); // Closes the drawer
-                  controller.scrollTo(controller.aboutKey);
-                },
-              ),
-              const SizedBox(height: 24),
-              _buildDrawerItem(
-                context,
-                index: 2,
-                label: 'Projects',
-                onTap: () {
-                  Get.back();
-                  controller.scrollTo(controller.projectsKey);
-                },
-              ),
-              const SizedBox(height: 24),
-              _buildDrawerItem(
-                context,
-                index: 3,
-                label: 'Contact',
-                onTap: () {
-                  Get.back();
-                  controller.scrollTo(controller.contactKey);
-                },
-              ),
-
-              const Spacer(),
-
-              // Mobile terminal footer line
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '> system_mode: responsive_web',
-                    style: AppTheme.mono(context)
-                        .copyWith(fontSize: 11, color: AppTheme.textGray),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Text(
-                        '> status: ',
-                        style: AppTheme.mono(context)
-                            .copyWith(fontSize: 11, color: AppTheme.textGray),
-                      ),
-                      Text(
-                            '[OPEN_FOR_WORK]',
-                            style: AppTheme.mono(context).copyWith(
-                              fontSize: 11,
-                              color: AppTheme.accentBlue,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          )
-                          .animate(onPlay: (c) => c.repeat(reverse: true))
-                          .fade(begin: 0.4, end: 1.0, duration: 800.ms),
-                    ],
-                  ),
-                ],
-              ).animate().fadeIn(delay: 500.ms),
-            ],
-          ),
-        ),
-      ),
-    );
+  Widget _sectionHeading(String eyebrow, String title, String description) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(eyebrow.toUpperCase(), style: TextStyle(color: _accent, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.5)),
+      const SizedBox(height: 12),
+      Text(title, style: TextStyle(color: _text, fontSize: 34, height: 1.15, fontWeight: FontWeight.w800, letterSpacing: -1)),
+      const SizedBox(height: 12),
+      ConstrainedBox(constraints: const BoxConstraints(maxWidth: 700), child: Text(description, style: TextStyle(color: _muted, fontSize: 16, height: 1.7))),
+    ]);
   }
 
-  Widget _buildDrawerItem(
-    BuildContext context, {
-    required int index,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(4),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
-            child: Row(
-              children: [
-                const SizedBox(width: 4),
-                Text(
-                  label,
-                  style: AppTheme.heading(context).copyWith(
-                    fontSize: 20,
-                    color: AppTheme.textDark,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        )
-        .animate()
-        .fadeIn(delay: (index * 80).ms, duration: 350.ms)
-        .slideX(begin: 0.1, end: 0, curve: Curves.easeOut);
+  Widget _about() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    _sectionHeading('A little about me', 'Focused on building, learning and improving.', 'I enjoy turning ideas into working applications and paying attention to the details that make products easier to use.'),
+    const SizedBox(height: 28),
+    Container(padding: const EdgeInsets.all(28), decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: _border)), child: Text('I’m a Data Science student and Flutter Developer. My work includes building application interfaces, connecting data-driven features and integrating services with Flutter and Firebase. Through personal projects and team-based internship work, I have gained experience with different application flows, state-management approaches and responsive layouts. I value clear code, consistent UI and solving real user problems.', style: TextStyle(color: _muted, fontSize: 16, height: 1.85))),
+  ]);
+
+  Widget _skills() {
+    final groups = <String, List<String>>{
+      'Development': ['Flutter', 'Dart', 'Responsive UI', 'Custom Widgets'],
+      'State management': ['GetX', 'Riverpod', 'Provider', 'BLoC'],
+      'Backend & integration': ['Firebase', 'Cloud Firestore', 'REST APIs', 'Dio'],
+      'Tools & storage': ['Git', 'GitHub', 'Hive', 'SharedPreferences'],
+    };
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _sectionHeading('Technical toolkit', 'Tools I work with.', 'A practical toolkit for developing and integrating Flutter applications.'),
+      const SizedBox(height: 30),
+      LayoutBuilder(builder: (context, constraints) {
+        final count = constraints.maxWidth > 850 ? 2 : 1;
+        return GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: count, mainAxisSpacing: 16, crossAxisSpacing: 16, childAspectRatio: count == 2 ? 2.5 : 3.1, children: groups.entries.map((entry) => Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(color: _surface, border: Border.all(color: _border), borderRadius: BorderRadius.circular(18)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(entry.key, style: TextStyle(color: _text, fontWeight: FontWeight.w700, fontSize: 16)),
+          const SizedBox(height: 14),
+          Wrap(spacing: 8, runSpacing: 8, children: entry.value.map((skill) => _chip(skill)).toList()),
+        ]))).toList());
+      }),
+    ]);
   }
+
+  Widget _chip(String label) => Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7), decoration: BoxDecoration(color: _accent.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(8)), child: Text(label, style: TextStyle(color: _darkMode ? const Color(0xFFC5D1FF) : const Color(0xFF3855B5), fontSize: 12, fontWeight: FontWeight.w600)));
+
+  Widget _experience() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    _sectionHeading('Professional experience', 'Learning through real product work.', 'Contributing to Flutter applications as part of a collaborative development team.'),
+    const SizedBox(height: 30),
+    _experienceCard('Flutter Developer Intern', 'October 2026 — January 2027', 'Four-member development team', [
+      'Developing Flutter applications from the ground up as part of a team.',
+      'Working across UI development and backend/data integration using Flutter and Firebase.',
+      'Contributing to three application projects: DevNix Attendance App, Tailor App and DevNix Gym.',
+    ], 'Internship'),
+    const SizedBox(height: 18),
+    _experienceCard('DevNix Gym — Assigned modules', 'Project contribution', 'Members, Check-in & Gym Setup', [
+      'Owner app: gym profile and setup, branches, member management, membership plans, renewals, attendance and QR check-in, lockers and documents.',
+      'Member app: membership details, check-in QR and history, locker, documents, profile and activity-related screens.',
+      'Super admin: gym onboarding, platform users, roles and permissions, features, security and audit-related modules.',
+    ], 'Project detail'),
+    const SizedBox(height: 18),
+    _experienceCard('Other internship projects', 'October 2026 — January 2027', 'Application development', [
+      'DevNix Attendance App — contributed to the first application project.',
+      'Tailor App — contributed to the second application project, which has been completed.',
+    ], 'Projects'),
+  ]);
+
+  Widget _experienceCard(String title, String period, String subtitle, List<String> points, String tag) {
+    return Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: _surface, border: Border.all(color: _border), borderRadius: BorderRadius.circular(18)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(alignment: WrapAlignment.spaceBetween, runSpacing: 10, children: [
+        Text(title, style: TextStyle(color: _text, fontSize: 19, fontWeight: FontWeight.w800)),
+        Text(tag, style: TextStyle(color: _accent, fontSize: 12, fontWeight: FontWeight.w700)),
+      ]),
+      const SizedBox(height: 8),
+      Text('$subtitle  •  $period', style: TextStyle(color: _muted, fontSize: 13, fontWeight: FontWeight.w600)),
+      const SizedBox(height: 16),
+      ...points.map((point) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(Icons.check_circle_outline, size: 17, color: _accent), const SizedBox(width: 10), Expanded(child: Text(point, style: TextStyle(color: _muted, height: 1.6)))]))),
+    ]));
+  }
+
+  Widget _projectGrid(bool compact) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    _sectionHeading('Selected work', 'Projects built to solve problems.', 'A selection of Flutter applications exploring productivity, AI-assisted workflows, discovery and communication.'),
+    const SizedBox(height: 30),
+    LayoutBuilder(builder: (context, constraints) {
+      final count = constraints.maxWidth > 850 ? 2 : 1;
+      return GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: _projects.length, gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: count, crossAxisSpacing: 18, mainAxisSpacing: 18, mainAxisExtent: compact ? 430 : 470), itemBuilder: (context, index) => _projectCard(_projects[index]));
+    }),
+  ]);
+
+  Widget _projectCard(_Project project) => Container(
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(color: _surface, border: Border.all(color: _border), borderRadius: BorderRadius.circular(18)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Expanded(flex: 5, child: Container(width: double.infinity, color: _surfaceAlt, child: Image.asset(project.image, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, __, ___) => Center(child: Icon(Icons.phone_iphone, size: 48, color: _muted))))),
+      Expanded(flex: 6, child: Padding(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(project.title, style: TextStyle(color: _text, fontSize: 19, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 9),
+        Expanded(child: Text(project.description, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(color: _muted, height: 1.55, fontSize: 13))),
+        const SizedBox(height: 12),
+        Wrap(spacing: 6, runSpacing: 6, children: project.stack.map(_chip).toList()),
+        const Spacer(),
+        TextButton.icon(onPressed: () => _open(project.url), icon: const Icon(Icons.open_in_new, size: 16), label: const Text('View source code'), style: TextButton.styleFrom(foregroundColor: _accent, padding: EdgeInsets.zero)),
+      ]))),
+    ]),
+  );
+
+  Widget _education() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    _sectionHeading('Education', 'Building a strong technical foundation.', 'Academic study alongside practical Flutter development.'),
+    const SizedBox(height: 24),
+    Container(width: double.infinity, padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: _surface, border: Border.all(color: _border), borderRadius: BorderRadius.circular(18)), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Container(width: 46, height: 46, decoration: BoxDecoration(color: _accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)), child: Icon(Icons.school_outlined, color: _accent)),
+      const SizedBox(width: 16),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Data Science', style: TextStyle(color: _text, fontSize: 18, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 5),
+        Text('Undergraduate student  •  6th semester', style: TextStyle(color: _muted, height: 1.5)),
+      ])),
+    ])),
+  ]);
+
+  Widget _contact() => Container(padding: const EdgeInsets.all(30), decoration: BoxDecoration(color: _surface, border: Border.all(color: _border), borderRadius: BorderRadius.circular(22)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    _sectionHeading('Contact', 'Have a project or opportunity?', 'I’m interested in connecting with teams working on useful Flutter applications.'),
+    const SizedBox(height: 26),
+    Wrap(spacing: 12, runSpacing: 12, children: [
+      _contactButton(Icons.email_outlined, 'Email', () => LaunchHelpers.openEmail()),
+      _contactButton(Icons.code, 'GitHub', () => _open(LaunchHelpers.github)),
+      _contactButton(Icons.work_outline, 'LinkedIn', () => _open(LaunchHelpers.linkedIn)),
+    ]),
+    const SizedBox(height: 18),
+    Text(LaunchHelpers.email, style: TextStyle(color: _muted, fontSize: 13)),
+  ]));
+
+  Widget _contactButton(IconData icon, String label, VoidCallback onTap) => OutlinedButton.icon(onPressed: onTap, icon: Icon(icon, size: 17), label: Text(label), style: OutlinedButton.styleFrom(foregroundColor: _text, side: BorderSide(color: _border), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))));
+
+  Widget _footer() => Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28), decoration: BoxDecoration(border: Border(top: BorderSide(color: _border))), child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1120), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+    Text('© 2026 Abdul Raheem', style: TextStyle(color: _muted, fontSize: 12)),
+    Text('Designed & built with Flutter', style: TextStyle(color: _muted, fontSize: 12)),
+  ]))));
 }
 
-// --- HERO SECTION ---
-class HeroSection extends StatelessWidget {
-  const HeroSection({super.key});
+class _Project {
+  final String title;
+  final String description;
+  final List<String> stack;
+  final String image;
+  final String url;
+  const _Project(this.title, this.description, this.stack, this.image, this.url);
+}
 
+class _HeroMetric extends StatelessWidget {
+  final String value;
+  final String label;
+  const _HeroMetric({required this.value, required this.label});
   @override
-  Widget build(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
-    final nameSize = width > 800 ? 64.0 : 42.0;
-
-    return ClipPath(
-      clipper: GlitchTearClipper(),
-      child: ScanlineOverlay(
-        opacity: 0.02,
-        child: GrainOverlay(
-          opacity: 0.035,
-          child: Container(
-            width: double.infinity,
-            padding: EdgeInsets.only(
-              top: width > 800 ? 150 : 120,
-              bottom: 130,
-              left: 24,
-              right: 24,
-            ),
-            decoration: const BoxDecoration(color: AppTheme.bgAlt),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1000),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Decrypts text to actual name first
-                    TypewriterText(
-                      text: 'Abdul Raheem',
-                      style: AppTheme.heading(context).copyWith(
-                        fontSize: nameSize,
-                        height: 1.05,
-                        letterSpacing: -1.8,
-                      ),
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    // animated accent bar under name
-                    Container(
-                          height: 3,
-                          width: 72,
-                          decoration: BoxDecoration(
-                            color: AppTheme.accentBlue,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        )
-                        .animate(delay: 1700.ms)
-                        .fadeIn(duration: 400.ms)
-                        .scaleX(
-                          begin: 0,
-                          end: 1,
-                          alignment: Alignment.centerLeft,
-                          curve: Curves.easeOutCubic,
-                        ),
-
-                    const SizedBox(height: 20),
-
-                    Text(
-                          'A passionate Flutter Fresher building complex apps with AI, Maps, and Custom UI.\nAlways learning. Always building.',
-                          style: AppTheme.body(context).copyWith(
-                            fontSize: width > 800 ? 19 : 16,
-                            height: 1.55,
-                            color: AppTheme.textGray,
-                          ),
-                        )
-                        .animate(delay: 1900.ms)
-                        .fadeIn(duration: 650.ms)
-                        .slideY(begin: 0.15, end: 0),
-
-                    const SizedBox(height: 36),
-
-                    Wrap(
-                      spacing: 14,
-                      runSpacing: 12,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        ElevatedButton(
-                              onPressed: () {
-                                final c = Get.find<PortfolioController>();
-                                c.scrollTo(c.projectsKey);
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppTheme.accentBlue,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 28,
-                                  vertical: 18,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                elevation: 0,
-                              ),
-                              child: Text(
-                                'VIEW MY WORK',
-                                style: AppTheme.heading(
-                                  context,
-                                ).copyWith(color: Colors.white, fontSize: 15),
-                              ),
-                            )
-                            .animate(delay: 2100.ms)
-                            .fadeIn(duration: 500.ms)
-                            .slideY(begin: 0.2, end: 0),
-
-                        Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 7,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppTheme.accentBlue.withValues(
-                                  alpha: 0.1,
-                                ),
-                                borderRadius: BorderRadius.circular(4),
-                                border: Border.all(
-                                  color: AppTheme.accentBlue.withValues(
-                                    alpha: 0.25,
-                                  ),
-                                ),
-                              ),
-                              child: Text(
-                                '[AVAILABLE FOR WORK]',
-                                style: AppTheme.mono(context).copyWith(
-                                  color: AppTheme.accentBlue,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            )
-                            .animate(delay: 2300.ms)
-                            .fadeIn(duration: 500.ms)
-                            .then()
-                            .animate(onPlay: (c) => c.repeat(reverse: true))
-                            .fade(begin: 0.45, end: 1, duration: 900.ms),
-                      ],
-                    ),
-
-                    const SizedBox(height: 48),
-
-                    // terminal lines staggered
-                    Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _terminalLine(
-                              context,
-                              '> status: constantly learning new things',
-                            ),
-                            const SizedBox(height: 6),
-                            _terminalLine(
-                              context,
-                              '> stack: flutter | dart | firebase | custom_painter | getx',
-                            ),
-                            const SizedBox(height: 6),
-                            _terminalLine(context, '> mode: open_to_work'),
-                          ],
-                        )
-                        .animate(delay: 2500.ms)
-                        .fadeIn(duration: 600.ms)
-                        .slideY(begin: 0.12, end: 0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _terminalLine(BuildContext context, String text) {
-    return Text(
-      text,
-      style: AppTheme.mono(context)
-          .copyWith(fontSize: 13, color: AppTheme.textGray),
-    );
-  }
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(value, style: const TextStyle(color: Color(0xFFF2F5FC), fontWeight: FontWeight.w800, fontSize: 15)),
+    const SizedBox(height: 4),
+    Text(label, style: const TextStyle(color: Color(0xFFA5B0C4), fontSize: 12)),
+  ]);
 }
