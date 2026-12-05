@@ -187,17 +187,63 @@ class _HomePageState extends State<HomePage> {
       _sectionHeading('Technical toolkit', 'Tools I work with.', 'A practical toolkit for developing and integrating Flutter applications.'),
       const SizedBox(height: 30),
       LayoutBuilder(builder: (context, constraints) {
-        final count = constraints.maxWidth > 850 ? 2 : 1;
-        return GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: count, mainAxisSpacing: 16, crossAxisSpacing: 16, childAspectRatio: count == 2 ? 2.5 : 3.1, children: groups.entries.map((entry) => Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(color: _surface, border: Border.all(color: _border), borderRadius: BorderRadius.circular(18)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(entry.key, style: TextStyle(color: _text, fontWeight: FontWeight.w700, fontSize: 16)),
-          const SizedBox(height: 14),
-          Wrap(spacing: 8, runSpacing: 8, children: entry.value.map((skill) => _chip(skill)).toList()),
-        ]))).toList());
+        final columns = constraints.maxWidth >= 760 ? 2 : 1;
+        final cardWidth = columns == 2
+            ? (constraints.maxWidth - 16) / 2
+            : constraints.maxWidth;
+        return Wrap(
+          spacing: 16,
+          runSpacing: 16,
+          children: groups.entries.toList().asMap().entries.map((item) {
+            final index = item.key;
+            final entry = item.value;
+            return SizedBox(
+              width: cardWidth,
+              child: _HoverLift(
+                radius: 18,
+                child: Container(
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(
+                    color: _surface,
+                    border: Border.all(color: _border),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(entry.key, style: TextStyle(
+                        color: _text,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                      )),
+                      const SizedBox(height: 14),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: entry.value.map(_chip).toList(),
+                      ),
+                    ],
+                  ),
+                ),
+              ).animate()
+                .fadeIn(duration: 450.ms, delay: (index * 90).ms)
+                .slideY(begin: 0.035, end: 0, curve: Curves.easeOutCubic),
+            );
+          }).toList(),
+        );
       }),
     ]);
   }
 
-  Widget _chip(String label) => Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7), decoration: BoxDecoration(color: _accent.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(8)), child: Text(label, style: TextStyle(color: _darkMode ? const Color(0xFFC5D1FF) : const Color(0xFF3855B5), fontSize: 12, fontWeight: FontWeight.w600)));
+  Widget _chip(String label) => _HoverChip(
+    label: label,
+    background: _accent.withValues(alpha: 0.10),
+    foreground: _darkMode
+        ? const Color(0xFFC5D1FF)
+        : const Color(0xFF3855B5),
+    borderColor: _accent.withValues(alpha: 0.10),
+  );
 
   Widget _experience() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     _sectionHeading('Professional experience', 'Learning through real product work.', 'Contributing to Flutter applications as part of a collaborative development team.'),
@@ -238,11 +284,14 @@ class _HomePageState extends State<HomePage> {
     const SizedBox(height: 30),
     LayoutBuilder(builder: (context, constraints) {
       final count = constraints.maxWidth > 850 ? 2 : 1;
-      return GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: _projects.length, gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: count, crossAxisSpacing: 18, mainAxisSpacing: 18, mainAxisExtent: compact ? 430 : 470), itemBuilder: (context, index) => _projectCard(_projects[index]));
+      return GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: _projects.length, gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: count, crossAxisSpacing: 18, mainAxisSpacing: 18, mainAxisExtent: compact ? 430 : 470), itemBuilder: (context, index) => _projectCard(_projects[index])
+        .animate()
+        .fadeIn(duration: 500.ms, delay: (index * 80).ms)
+        .slideY(begin: 0.035, end: 0, curve: Curves.easeOutCubic));
     }),
   ]);
 
-  Widget _projectCard(_Project project) => Container(
+  Widget _projectCard(_Project project) => _HoverLift(\n    radius: 18,\n    child: Container(
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(color: _surface, border: Border.all(color: _border), borderRadius: BorderRadius.circular(18)),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -257,9 +306,7 @@ class _HomePageState extends State<HomePage> {
         TextButton.icon(onPressed: () => _open(project.url), icon: const Icon(Icons.open_in_new, size: 16), label: const Text('View source code'), style: TextButton.styleFrom(foregroundColor: _accent, padding: EdgeInsets.zero)),
       ]))),
     ]),
-  );
-
-  Widget _education() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  ));\n\n  Widget _education() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     _sectionHeading('Education', 'Building a strong technical foundation.', 'Academic study alongside practical Flutter development.'),
     const SizedBox(height: 24),
     Container(width: double.infinity, padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: _surface, border: Border.all(color: _border), borderRadius: BorderRadius.circular(18)), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -291,6 +338,99 @@ class _HomePageState extends State<HomePage> {
     Text('© 2026 Abdul Raheem', style: TextStyle(color: _muted, fontSize: 12)),
     Text('Designed & built with Flutter', style: TextStyle(color: _muted, fontSize: 12)),
   ]))));
+}
+
+class _HoverLift extends StatefulWidget {
+  final Widget child;
+  final double radius;
+
+  const _HoverLift({required this.child, this.radius = 16});
+
+  @override
+  State<_HoverLift> createState() => _HoverLiftState();
+}
+
+class _HoverLiftState extends State<_HoverLift> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.basic,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 190),
+        curve: Curves.easeOutCubic,
+        transform: Matrix4.translationValues(0, _hovered ? -5 : 0, 0),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(widget.radius),
+          boxShadow: _hovered
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.14),
+                    blurRadius: 22,
+                    offset: const Offset(0, 10),
+                  ),
+                ]
+              : const [],
+        ),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+class _HoverChip extends StatefulWidget {
+  final String label;
+  final Color background;
+  final Color foreground;
+  final Color borderColor;
+
+  const _HoverChip({
+    required this.label,
+    required this.background,
+    required this.foreground,
+    required this.borderColor,
+  });
+
+  @override
+  State<_HoverChip> createState() => _HoverChipState();
+}
+
+class _HoverChipState extends State<_HoverChip> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.basic,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOut,
+        transform: Matrix4.translationValues(0, _hovered ? -2 : 0, 0),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+        decoration: BoxDecoration(
+          color: _hovered
+              ? widget.background.withValues(alpha: 0.22)
+              : widget.background,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: widget.borderColor),
+        ),
+        child: Text(
+          widget.label,
+          softWrap: true,
+          style: TextStyle(
+            color: widget.foreground,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _Project {
